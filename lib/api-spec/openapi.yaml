@@ -3,13 +3,23 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Automated Medical Reporting System API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: patients
+    description: Patient management
+  - name: studies
+    description: Diagnostic imaging studies
+  - name: reports
+    description: Medical reports
+  - name: lab-results
+    description: Laboratory results
+  - name: analytics
+    description: Analytics and dashboard data
 paths:
   /healthz:
     get:
@@ -24,6 +34,577 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /patients:
+    get:
+      operationId: listPatients
+      tags: [patients]
+      summary: List all patients
+      parameters:
+        - name: search
+          in: query
+          schema:
+            type: string
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of patients
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Patient"
+    post:
+      operationId: createPatient
+      tags: [patients]
+      summary: Create a new patient
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreatePatientBody"
+      responses:
+        "201":
+          description: Patient created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+
+  /patients/{id}:
+    get:
+      operationId: getPatient
+      tags: [patients]
+      summary: Get a patient by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Patient found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updatePatient
+      tags: [patients]
+      summary: Update a patient
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdatePatientBody"
+      responses:
+        "200":
+          description: Patient updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Patient"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /studies:
+    get:
+      operationId: listStudies
+      tags: [studies]
+      summary: List all diagnostic studies
+      parameters:
+        - name: patientId
+          in: query
+          schema:
+            type: integer
+        - name: modality
+          in: query
+          schema:
+            type: string
+            enum: [xray, mri, ct_scan, ultrasound, pet]
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, processing, ai_complete, radiologist_review, approved, rejected]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of studies
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Study"
+    post:
+      operationId: createStudy
+      tags: [studies]
+      summary: Create a new diagnostic study
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateStudyBody"
+      responses:
+        "201":
+          description: Study created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Study"
+
+  /studies/{id}:
+    get:
+      operationId: getStudy
+      tags: [studies]
+      summary: Get a study by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Study found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Study"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateStudy
+      tags: [studies]
+      summary: Update a study
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateStudyBody"
+      responses:
+        "200":
+          description: Study updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Study"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /studies/{id}/analyze:
+    post:
+      operationId: analyzeStudy
+      tags: [studies]
+      summary: Trigger AI analysis of a diagnostic study
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Analysis started or completed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Study"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /reports:
+    get:
+      operationId: listReports
+      tags: [reports]
+      summary: List all medical reports
+      parameters:
+        - name: patientId
+          in: query
+          schema:
+            type: integer
+        - name: studyId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, pending_review, approved, rejected, finalized]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+        - name: offset
+          in: query
+          schema:
+            type: integer
+            default: 0
+      responses:
+        "200":
+          description: List of reports
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Report"
+    post:
+      operationId: createReport
+      tags: [reports]
+      summary: Create a new medical report
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateReportBody"
+      responses:
+        "201":
+          description: Report created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+
+  /reports/{id}:
+    get:
+      operationId: getReport
+      tags: [reports]
+      summary: Get a report by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Report found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    patch:
+      operationId: updateReport
+      tags: [reports]
+      summary: Update a medical report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateReportBody"
+      responses:
+        "200":
+          description: Report updated
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /reports/{id}/approve:
+    post:
+      operationId: approveReport
+      tags: [reports]
+      summary: Radiologist approves a report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewReportBody"
+      responses:
+        "200":
+          description: Report approved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /reports/{id}/reject:
+    post:
+      operationId: rejectReport
+      tags: [reports]
+      summary: Radiologist rejects a report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ReviewReportBody"
+      responses:
+        "200":
+          description: Report rejected
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Report"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /lab-results:
+    get:
+      operationId: listLabResults
+      tags: [lab-results]
+      summary: List lab results
+      parameters:
+        - name: patientId
+          in: query
+          schema:
+            type: integer
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [pending, ai_analyzed, reviewed]
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+      responses:
+        "200":
+          description: List of lab results
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/LabResult"
+    post:
+      operationId: createLabResult
+      tags: [lab-results]
+      summary: Submit lab results
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateLabResultBody"
+      responses:
+        "201":
+          description: Lab result created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabResult"
+
+  /lab-results/{id}:
+    get:
+      operationId: getLabResult
+      tags: [lab-results]
+      summary: Get a lab result by ID
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lab result found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /lab-results/{id}/analyze:
+    post:
+      operationId: analyzeLabResult
+      tags: [lab-results]
+      summary: Trigger AI analysis of lab results
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Lab result analyzed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LabResult"
+        "404":
+          description: Not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+
+  /analytics/dashboard:
+    get:
+      operationId: getDashboardStats
+      tags: [analytics]
+      summary: Get dashboard overview statistics
+      responses:
+        "200":
+          description: Dashboard stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DashboardStats"
+
+  /analytics/recent-activity:
+    get:
+      operationId: getRecentActivity
+      tags: [analytics]
+      summary: Get recent activity feed
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 20
+      responses:
+        "200":
+          description: Recent activity
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ActivityItem"
+
+  /analytics/modality-breakdown:
+    get:
+      operationId: getModalityBreakdown
+      tags: [analytics]
+      summary: Get study counts grouped by imaging modality
+      responses:
+        "200":
+          description: Modality breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/ModalityCount"
+
+  /analytics/report-status-breakdown:
+    get:
+      operationId: getReportStatusBreakdown
+      tags: [analytics]
+      summary: Get report counts grouped by status
+      responses:
+        "200":
+          description: Status breakdown
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/StatusCount"
+
 components:
   schemas:
     HealthStatus:
@@ -34,3 +615,425 @@ components:
       required:
         - status
 
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+
+    Patient:
+      type: object
+      properties:
+        id:
+          type: integer
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+          enum: [male, female, other, prefer_not_to_say]
+        mrn:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - firstName
+        - lastName
+        - dateOfBirth
+        - gender
+        - mrn
+        - createdAt
+        - updatedAt
+
+    CreatePatientBody:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+          enum: [male, female, other, prefer_not_to_say]
+        mrn:
+          type: string
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+      required:
+        - firstName
+        - lastName
+        - dateOfBirth
+        - gender
+        - mrn
+
+    UpdatePatientBody:
+      type: object
+      properties:
+        firstName:
+          type: string
+        lastName:
+          type: string
+        dateOfBirth:
+          type: string
+        gender:
+          type: string
+          enum: [male, female, other, prefer_not_to_say]
+        email:
+          type: ["string", "null"]
+        phone:
+          type: ["string", "null"]
+        notes:
+          type: ["string", "null"]
+
+    Study:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        modality:
+          type: string
+          enum: [xray, mri, ct_scan, ultrasound, pet]
+        bodyPart:
+          type: string
+        studyDate:
+          type: string
+        status:
+          type: string
+          enum: [pending, processing, ai_complete, radiologist_review, approved, rejected]
+        imageUrl:
+          type: ["string", "null"]
+        clinicalHistory:
+          type: ["string", "null"]
+        aiFindings:
+          type: ["string", "null"]
+        aiInterpretation:
+          type: ["string", "null"]
+        aiConfidenceScore:
+          type: ["number", "null"]
+        urgencyLevel:
+          type: string
+          enum: [routine, urgent, stat]
+        radiologistId:
+          type: ["integer", "null"]
+        patientName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - patientId
+        - modality
+        - bodyPart
+        - studyDate
+        - status
+        - urgencyLevel
+        - createdAt
+        - updatedAt
+
+    CreateStudyBody:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        modality:
+          type: string
+          enum: [xray, mri, ct_scan, ultrasound, pet]
+        bodyPart:
+          type: string
+        studyDate:
+          type: string
+        imageUrl:
+          type: ["string", "null"]
+        clinicalHistory:
+          type: ["string", "null"]
+        urgencyLevel:
+          type: string
+          enum: [routine, urgent, stat]
+          default: routine
+      required:
+        - patientId
+        - modality
+        - bodyPart
+        - studyDate
+
+    UpdateStudyBody:
+      type: object
+      properties:
+        status:
+          type: string
+          enum: [pending, processing, ai_complete, radiologist_review, approved, rejected]
+        imageUrl:
+          type: ["string", "null"]
+        clinicalHistory:
+          type: ["string", "null"]
+        urgencyLevel:
+          type: string
+          enum: [routine, urgent, stat]
+        aiFindings:
+          type: ["string", "null"]
+        aiInterpretation:
+          type: ["string", "null"]
+        aiConfidenceScore:
+          type: ["number", "null"]
+
+    Report:
+      type: object
+      properties:
+        id:
+          type: integer
+        studyId:
+          type: integer
+        patientId:
+          type: integer
+        status:
+          type: string
+          enum: [draft, pending_review, approved, rejected, finalized]
+        findings:
+          type: string
+        interpretation:
+          type: string
+        recommendations:
+          type: string
+        impressions:
+          type: ["string", "null"]
+        aiGenerated:
+          type: boolean
+        radiologistNotes:
+          type: ["string", "null"]
+        reviewedBy:
+          type: ["string", "null"]
+        reviewedAt:
+          type: ["string", "null"]
+        patientName:
+          type: ["string", "null"]
+        modality:
+          type: ["string", "null"]
+        bodyPart:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - studyId
+        - patientId
+        - status
+        - findings
+        - interpretation
+        - recommendations
+        - aiGenerated
+        - createdAt
+        - updatedAt
+
+    CreateReportBody:
+      type: object
+      properties:
+        studyId:
+          type: integer
+        patientId:
+          type: integer
+        findings:
+          type: string
+        interpretation:
+          type: string
+        recommendations:
+          type: string
+        impressions:
+          type: ["string", "null"]
+        aiGenerated:
+          type: boolean
+          default: false
+      required:
+        - studyId
+        - patientId
+        - findings
+        - interpretation
+        - recommendations
+
+    UpdateReportBody:
+      type: object
+      properties:
+        findings:
+          type: string
+        interpretation:
+          type: string
+        recommendations:
+          type: string
+        impressions:
+          type: ["string", "null"]
+        radiologistNotes:
+          type: ["string", "null"]
+        status:
+          type: string
+          enum: [draft, pending_review, approved, rejected, finalized]
+
+    ReviewReportBody:
+      type: object
+      properties:
+        radiologistNotes:
+          type: ["string", "null"]
+        reviewedBy:
+          type: string
+      required:
+        - reviewedBy
+
+    LabResult:
+      type: object
+      properties:
+        id:
+          type: integer
+        patientId:
+          type: integer
+        testName:
+          type: string
+        testDate:
+          type: string
+        status:
+          type: string
+          enum: [pending, ai_analyzed, reviewed]
+        rawResults:
+          type: string
+        aiSummary:
+          type: ["string", "null"]
+        aiInterpretation:
+          type: ["string", "null"]
+        abnormalFlags:
+          type: ["string", "null"]
+        criticalValues:
+          type: boolean
+        patientName:
+          type: ["string", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+        - id
+        - patientId
+        - testName
+        - testDate
+        - status
+        - rawResults
+        - criticalValues
+        - createdAt
+        - updatedAt
+
+    CreateLabResultBody:
+      type: object
+      properties:
+        patientId:
+          type: integer
+        testName:
+          type: string
+        testDate:
+          type: string
+        rawResults:
+          type: string
+        criticalValues:
+          type: boolean
+          default: false
+      required:
+        - patientId
+        - testName
+        - testDate
+        - rawResults
+
+    DashboardStats:
+      type: object
+      properties:
+        totalPatients:
+          type: integer
+        totalStudies:
+          type: integer
+        totalReports:
+          type: integer
+        pendingReview:
+          type: integer
+        approvedToday:
+          type: integer
+        criticalFindings:
+          type: integer
+        aiAccuracyRate:
+          type: number
+        avgTurnaroundHours:
+          type: number
+      required:
+        - totalPatients
+        - totalStudies
+        - totalReports
+        - pendingReview
+        - approvedToday
+        - criticalFindings
+        - aiAccuracyRate
+        - avgTurnaroundHours
+
+    ActivityItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [study_uploaded, ai_analysis_complete, report_approved, report_rejected, lab_result_added, critical_finding]
+        description:
+          type: string
+        patientName:
+          type: ["string", "null"]
+        timestamp:
+          type: string
+        severity:
+          type: string
+          enum: [info, warning, critical]
+      required:
+        - id
+        - type
+        - description
+        - timestamp
+        - severity
+
+    ModalityCount:
+      type: object
+      properties:
+        modality:
+          type: string
+        count:
+          type: integer
+      required:
+        - modality
+        - count
+
+    StatusCount:
+      type: object
+      properties:
+        status:
+          type: string
+        count:
+          type: integer
+      required:
+        - status
+        - count
